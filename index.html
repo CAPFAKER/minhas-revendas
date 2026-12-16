@@ -45,7 +45,7 @@ nav .plus i{background:var(--ac);color:#fff;border-radius:14px}
 const KEY='minhasRevendas.v1';
 const blank=()=>({v:1,upd:0,cfg:{loja:'Minhas Revendas',pix:'',msgNiver:'Oi {nome}! 🎉 Feliz aniversário! Que seu novo ano seja lindo. Passa aqui que separei um mimo pra você 💛',msgCobra:'Oi {nome}, tudo bem? 😊 Passando pra lembrar da parcela {parcela} de {valor}, com vencimento em {data}. {pix}Qualquer coisa me chama 💛',ultimoAcerto:''},clientes:[],produtos:[],vendas:[],pedidos:[]});
 const migra=o=>{(o.produtos||[]).forEach(p=>{if(!p.grade){p.grade=p.est===null||p.est===undefined?(p.tam?[{tam:p.tam,qtd:0}]:[]):[{tam:p.tam||'',qtd:p.est}];delete p.est;delete p.tam}});return o};
-let S=blank(),view='inicio',seg={cob:'aberto',ped:'buscar'},q='',cur=null,itens=[],pedVenda=null;
+let S=blank(),view='inicio',seg={not:'niver',cob:'aberto',ped:'buscar'},q='',cur=null,itens=[],pedVenda=null;
 try{const r=localStorage.getItem(KEY);if(r)S=migra(Object.assign(blank(),JSON.parse(r)))}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +77,7 @@ let cloud=null,pushT;
 function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Não consegui salvar neste aparelho. Faça um backup.')}clearTimeout(pushT);pushT=setTimeout(push,600)}
 let chain=Promise.resolve();
 function push(){if(!cloud)return;chain=chain.then(()=>cloud.set({upd:S.upd,json:JSON.stringify(S)})).catch(()=>toast('Salvo no aparelho, mas não na nuvem.'))}
-(async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const ref=db.doc('data/users/'+await user.id()+'/app/estado');const s=await ref.get();if(s.metadata?.fromCache&&!s.exists)return;cloud=ref;if(s.exists&&s.data().upd>S.upd){S=migra(Object.assign(blank(),JSON.parse(s.data().json)));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else if(S.upd)push()}catch(e){}})();
+(async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const ref=db.doc('data/users/'+await user.id()+'/app/estado');const s=await ref.get();if(s.metadata?.fromCache&&!s.exists)return;cloud=ref;if(s.exists&&s.data().upd>S.upd){S=migra(Object.assign(blank(),JSON.parse(s.data().json)));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();avisos()}else if(S.upd)push()}catch(e){}})();
 
 const card=(h)=>`<div class="card">${h}</div>`;
 const vazio=t=>`<div class="card empty">${t}</div>`;
@@ -96,18 +96,38 @@ function ics(){const t=x=>String(x).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').r
  S.clientes.filter(c=>c.nasc).forEach(c=>{const data=iso(new Date(Date.now()+niver(c)*864e5));L.push(...ev('niver-'+c.id,data,'Aniversário de '+c.nome,['RRULE:FREQ=YEARLY']))});
  return L.length?['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Minhas Revendas//PT',...L,'END:VCALENDAR'].join('\r\n'):null}
 const btnCal='<button class="full" style="margin:0 0 12px" data-a="calendario">🔔 Lembretes no calendário</button>';
+const ano=()=>new Date().getFullYear();
+const anivs=()=>S.clientes.map(c=>({c,n:niver(c)})).filter(x=>x.n!==null&&x.n<=14).sort((a,b)=>a.n-b.n);
+const foi=c=>c.parab===ano();
+const zap=(c,txt)=>fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" data-a="enviou" data-id="${c.id}" href="${esc(waUrl(c.tel,txt))}">Enviar mensagem</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${c.id}">Cadastrar número</button>`;
+const msgBox=c=>`<label>Mensagem (pode editar)</label><textarea rows="4" data-msg="${c.id}">${esc(msgNiver(c))}</textarea>${zap(c,msgNiver(c))}`;
+function painel(){const an=anivs(),cob=abertas().filter(x=>dias(x.p.venc)<=3),ent=S.pedidos.filter(p=>p.st==='separado');
+ const hj=an.filter(x=>x.n===0),prox=an.filter(x=>x.n>0),nA=hj.filter(x=>!foi(x.c)).length;
+ let h='<h2 style="margin-top:0">🔔 Notificações</h2>'+segm('not',[['niver',`🎂 Aniversários (${nA})`],['cobra',`💰 Cobranças (${cob.length})`],['entrega',`🛍️ Entregas (${ent.length})`]]);
+ if(seg.not==='cobra')return h+(cob.length?cob.map(cobCard).join(''):vazio('Nada vencendo. Tudo em dia 🙌'));
+ if(seg.not==='entrega')return h+(ent.length?ent.map(p=>card(`<b>${esc(nome(p.cli))}</b><br><small>${p.qtd}x ${esc(titulo(p))}</small><div class="acts">${waBtn(cli(p.cli),`Oi ${first(cli(p.cli))}! Seu pedido chegou: ${p.qtd}x ${titulo(p)}. Quando posso te entregar? 💛`,'Avisar que chegou')}</div>`)).join(''):vazio('Nenhuma entrega esperando.'));
+ h+=hj.length?hj.map(x=>card(`<div class="row"><div><b>🎂 Hoje é aniversário de ${esc(x.c.nome)}</b></div>${foi(x.c)?'<span class="tag ok">Aberta no WhatsApp</span>':''}</div>${msgBox(x.c)}`)).join(''):vazio('Ninguém faz aniversário hoje.');
+ if(prox.length)h+='<h2>Próximos 14 dias</h2>'+prox.map(x=>card(`<div class="row"><div><b>${esc(x.c.nome)}</b><br><small>${x.n===1?'Amanhã':'Em '+x.n+' dias'} (${x.c.nasc.split('-').reverse().join('/')})</small></div>${waBtn(x.c,msgNiver(x.c),'Agendar')}</div>`)).join('')+'<p class="mu">Para agendar: no WhatsApp, segure o botão de enviar e escolha o dia.</p>';
+ return h}
+let avisou=false;
+function avisoNiver(){if(avisou||$('#sheet').classList.contains('on'))return;const x=anivs().find(x=>x.n===0&&!foi(x.c)&&x.c.visto!==hoje());if(!x)return;avisou=true;
+ open(head('🎂 Aniversário hoje')+`<p style="margin-top:12px">Hoje é aniversário de <b>${esc(x.c.nome)}</b>. Deseja enviar uma mensagem?</p>${msgBox(x.c)}<button class="full" data-a="depois" data-id="${x.c.id}">Agora não</button>`)}
+const cobBox=x=>{const c=cli(x.v.cli),txt=msgCobra(x);return `<label>Mensagem (pode editar)</label><textarea rows="5" data-cob="${x.v.cli}">${esc(txt)}</textarea>`+(c&&fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" href="${esc(waUrl(c.tel,txt))}">Enviar cobrança</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${x.v.cli}">Cadastrar número</button>`)};
+const cobCard=x=>card(`<div class="row"><div><b>${esc(nome(x.v.cli))}</b><br><small>Parcela ${x.p.n}/${x.v.parc.length} · ${esc(x.v.itens.map(i=>i.nome).join(', '))}</small></div><div style="text-align:right"><b>${brl(x.resta)}</b><br>${tagVenc(x.p.venc)}</div></div>${cobBox(x)}<button class="full" data-a="receber" data-id="${x.v.id}" data-n="${x.p.n}">Já pagou? Receber</button>`);
+function avisoCobra(){if(avisou||$('#sheet').classList.contains('on')||S.cfg.cobVisto===hoje())return;const x=abertas().find(x=>x.p.venc===hoje());if(!x)return;avisou=true;
+ open(head('💰 Vence hoje')+`<p style="margin-top:12px">A parcela de <b>${esc(nome(x.v.cli))}</b> (${brl(x.resta)}) vence hoje. Deseja enviar a cobrança?</p>${cobBox(x)}<button class="full" data-a="depoisCob">Agora não</button>`)}
+const avisos=()=>{avisoNiver();avisoCobra()};
 const views={
 inicio(){const mes=hoje().slice(0,7),ab=abertas();
  const vend=S.vendas.filter(v=>v.data.startsWith(mes)).reduce((a,v)=>a+v.total,0);
  const rec=parcelas().flatMap(x=>x.p.pg).filter(g=>g.d.startsWith(mes)).reduce((a,g)=>a+g.v,0);
  const areceber=ab.reduce((a,x)=>a+x.resta,0),atr=ab.filter(x=>dias(x.p.venc)<0).reduce((a,x)=>a+x.resta,0);
- const ani=S.clientes.map(c=>({c,n:niver(c)})).filter(x=>x.n!==null&&x.n<=7).sort((a,b)=>a.n-b.n);
- const cob=ab.filter(x=>dias(x.p.venc)<=3);const ped=S.pedidos.filter(p=>p.st==='pedido').length;
+
+ const ped=S.pedidos.filter(p=>p.st==='pedido').length;
  const k=(l,v,a,extra='')=>`<button class="card" data-a="go" data-v="${a}"><small>${l}</small><span class="big">${v}</span>${extra}</button>`;
- let h=`<div class="grid">${k('Vendido no mês',brl(vend),'vendas')}${k('Recebido no mês',brl(rec),'vendas')}${k('A receber',brl(areceber),'cobrar',atr?`<span class="tag bad">${brl(atr)} atrasado</span>`:'')}${k('Pedidos p/ buscar',ped,'pedidos')}</div>`;
+ let h=`<h2>Resumo</h2><div class="grid">${k('Vendido no mês',brl(vend),'vendas')}${k('Recebido no mês',brl(rec),'vendas')}${k('A receber',brl(areceber),'cobrar',atr?`<span class="tag bad">${brl(atr)} atrasado</span>`:'')}${k('Pedidos p/ buscar',ped,'pedidos')}</div>`;
  if(!S.clientes.length&&!S.vendas.length)h+=`<h2>Comece por aqui</h2>${card('1. Cadastre uma cliente.<br>2. Toque no botão + para lançar a venda.<br>3. Anote os pedidos dela na aba Pedidos.<div class="acts"><button class="pri" data-a="cliForm">Cadastrar cliente</button><button data-a="exemplo">Ver com dados de exemplo</button></div>')}`;
- h+='<h2>Aniversários (7 dias)</h2>'+(ani.length?ani.map(x=>card(`<div class="row"><div><b>🎂 ${esc(x.c.nome)}</b><br><small>${x.n===0?'É hoje!':x.n===1?'Amanhã':'Em '+x.n+' dias'}</small></div>${waBtn(x.c,msgNiver(x.c),'Dar parabéns')}</div>`)).join(''):vazio('Nenhum aniversário nos próximos dias.'));
- h+='<h2>Cobrar agora</h2>'+(cob.length?cob.map(parcCard).join(''):vazio('Nada vencendo. Tudo em dia 🙌'));return h},
+ return painel()+h},
 clientes(){return `<button class="pri full" style="margin:0 0 10px" data-a="cliForm">+ Nova cliente</button><input id="busca" placeholder="Buscar por nome" value="${esc(q)}"><div id="lista" style="margin-top:10px">${listaCli()}</div>`},
 cobrar(){const all=parcelas();const l=seg.cob==='aberto'?abertas():seg.cob==='atrasado'?abertas().filter(x=>dias(x.p.venc)<0):all.filter(x=>x.resta<=0).sort((a,b)=>b.p.venc.localeCompare(a.p.venc));
  return (S.cfg.lembretes?btnCal:'')+segm('cob',[['aberto','Em aberto'],['atrasado','Atrasadas'],['pago','Pagas']])+(l.length?l.map(x=>seg.cob==='pago'?card(`<div class="row"><div><b>${esc(nome(x.v.cli))}</b><br><small>Parcela ${x.p.n}/${x.v.parc.length} · venda ${dBR(x.v.data)}</small></div><span class="tag ok">${brl(x.p.valor)}</span></div>`):parcCard(x)).join(''):vazio('Nenhuma parcela aqui.'))},
@@ -166,6 +186,9 @@ venda(d){const its=itens.filter(i=>i.nome.trim()&&i.qtd>0);const tot=its.reduce(
 receber(d){const v=S.vendas.find(x=>x.id===cur.id),p=v.parc.find(x=>x.n===cur.n),val=Math.min(cents(d.valor),p.valor-pago(p));if(val<=0){toast('Informe o valor recebido');return false}p.pg.push({d:d.data||hoje(),v:val});close();toast('Pagamento registrado')}
 };
 const acts={
+depoisCob:()=>{S.cfg.cobVisto=hoje();save();close()},
+enviou:d=>setTimeout(()=>{const c=cli(d.id);if(niver(c)===0){c.parab=ano();save()}close();render()},500),
+depois:d=>{cli(d.id).visto=hoje();save();close()},
 addGrade:()=>$('#grade').insertAdjacentHTML('beforeend',gradeRow()),
 rmGrade:(d,b)=>b.closest('.gr').remove(),
 pmg:()=>{const g=$('#grade');g.querySelectorAll('.gr').forEach(r=>{const[t,q]=r.querySelectorAll('input');if(!t.value&&!q.value)r.remove()});const ja=[...g.querySelectorAll('[name=gt]')].map(e=>e.value.toUpperCase());['P','M','G'].filter(t=>!ja.includes(t)).forEach(tam=>g.insertAdjacentHTML('beforeend',gradeRow({tam,qtd:''})))},
@@ -184,11 +207,11 @@ acertar:()=>ask('Fechar o acerto? A contagem de vendas começa do zero. As cobra
 apagar:()=>ask('Apagar TODOS os dados? Faça um backup antes.',()=>{S=blank()}),
 exportar:async()=>{const data=JSON.stringify(S,null,1),filename='backup-revendas-'+hoje()+'.json';try{const dl=window.claude?.use&&await claude.use('downloads');if(dl){await dl.save({filename,data});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Não salvou. Use Copiar backup.')}},
 copiar:()=>navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copiado. Cole numa conversa com você mesma.'),()=>toast('Não consegui copiar')),
-exemplo:()=>{const t=new Date(),d=n=>{const x=new Date(t);x.setDate(x.getDate()+n);return iso(x)};S.clientes=[{id:'c1',nome:'Ana (exemplo)',tel:'31999990000',nasc:d(0).slice(5),tam:'M',obs:'Gosta de dourado'},{id:'c2',nome:'Bia (exemplo)',tel:'31999990001',nasc:d(5).slice(5),tam:'G',obs:''}];S.produtos=[{id:'p1',nome:'Brinco argola',preco:3500,custo:2000,est:5},{id:'p2',nome:'Blusa azul',preco:5990,custo:3000,grade:[{tam:'P',qtd:2},{tam:'M',qtd:4},{tam:'G',qtd:1}]}];S.vendas=[{id:'v1',cli:'c2',data:d(-35),total:8990,forma:'fiado',itens:[{nome:'Conjunto íntimo',qtd:1,preco:8990,custo:5500}],parc:[{n:1,valor:4495,venc:d(-5),pg:[]},{n:2,valor:4495,venc:d(25),pg:[]}]}];S.pedidos=[{id:'o1',cli:'c1',item:'Brinco',cor:'preto',tam:'',qtd:1,obs:'',st:'pedido',data:d(0)},{id:'o2',cli:'c2',item:'Calcinha',cor:'preta',tam:'G',qtd:2,obs:'',st:'pedido',data:d(0)}];migra(S);save();render();toast('Exemplo carregado. Apague em Ajustes.')}
+exemplo:()=>{const t=new Date(),d=n=>{const x=new Date(t);x.setDate(x.getDate()+n);return iso(x)};S.clientes=[{id:'c1',nome:'Ana (exemplo)',tel:'31999990000',nasc:d(0).slice(5),tam:'M',obs:'Gosta de dourado'},{id:'c2',nome:'Bia (exemplo)',tel:'31999990001',nasc:d(5).slice(5),tam:'G',obs:''}];S.produtos=[{id:'p1',nome:'Brinco argola',preco:3500,custo:2000,est:5},{id:'p2',nome:'Blusa azul',preco:5990,custo:3000,grade:[{tam:'P',qtd:2},{tam:'M',qtd:4},{tam:'G',qtd:1}]}];S.vendas=[{id:'v1',cli:'c2',data:d(-35),total:8990,forma:'fiado',itens:[{nome:'Conjunto íntimo',qtd:1,preco:8990,custo:5500}],parc:[{n:1,valor:4495,venc:d(-5),pg:[]},{n:2,valor:4495,venc:d(25),pg:[]}]}];S.pedidos=[{id:'o1',cli:'c1',item:'Brinco',cor:'preto',tam:'',qtd:1,obs:'',st:'pedido',data:d(0)},{id:'o2',cli:'c2',item:'Calcinha',cor:'preta',tam:'G',qtd:2,obs:'',st:'pedido',data:d(0)}];migra(S);save();render();avisos();toast('Exemplo carregado. Apague em Ajustes.')}
 };
 document.addEventListener('click',e=>{if(e.target.id==='sheet')return;const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset,b)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(forms[f.dataset.f](Object.fromEntries(new FormData(f)),f.dataset.id)===false)return;save();render()});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='busca'){q=t.value;$('#lista').innerHTML=listaCli()}else if(t.dataset.k&&t.dataset.i){const i=itens[t.dataset.i],k=t.dataset.k;i[k]=k==='preco'?cents(t.value):k==='qtd'?Math.max(0,parseInt(t.value)||0):t.value;upd()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cob){const a=t.parentElement.querySelector('a.wa');if(a)a.href=waUrl(cli(t.dataset.cob).tel,t.value)}else if(t.dataset.msg){const a=t.parentElement.querySelector('a.wa');if(a)a.href=waUrl(cli(t.dataset.msg).tel,t.value)}else if(t.id==='busca'){q=t.value;$('#lista').innerHTML=listaCli()}else if(t.dataset.k&&t.dataset.i){const i=itens[t.dataset.i],k=t.dataset.k;i[k]=k==='preco'?cents(t.value):k==='qtd'?Math.max(0,parseInt(t.value)||0):t.value;upd()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lemb'){S.cfg.lembretes=t.checked;save();toast(t.checked?'Lembretes ligados':'Lembretes desligados')}else if(t.id==='forma')$('#fiado').hidden=t.value!=='fiado';else if(t.id==='addp'&&t.value){const k=t.value.indexOf('|'),tam=t.value.slice(k+1),p=S.produtos.find(x=>x.id===t.value.slice(0,k));itens.push({pid:p.id,tam,nome:nomeProd(p,tam),qtd:1,preco:p.preco,custo:p.custo});t.value='';drawItens();upd()}else if(t.id==='arq'&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.clientes)||!Array.isArray(o.vendas))throw 0;ask('Substituir tudo pelo conteúdo do backup?',()=>{S=migra(Object.assign(blank(),o))})}).catch(()=>toast('Arquivo de backup inválido'))}});
-render();
+render();avisos();
 </script></body></html>

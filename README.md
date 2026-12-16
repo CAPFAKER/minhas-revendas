@@ -8,7 +8,7 @@ Aplicativo de celular para quem revende (brincos, peças íntimas e outros produ
 
 | Área | O que faz |
 |---|---|
-| Início | Vendido e recebido no mês, total a receber e atrasado, pedidos para buscar, aniversários dos próximos 7 dias e parcelas vencidas ou vencendo em até 3 dias |
+| Início | Painel de notificações (aniversariantes do dia e dos próximos 14 dias, cobranças e entregas) e resumo do mês. No dia do aniversário, o app pergunta ao abrir se deseja enviar a mensagem. No dia do vencimento, pergunta o mesmo sobre a cobrança. As mensagens podem ser editadas antes do envio |
 | Clientes | Nome, WhatsApp, aniversário, tamanhos, gostos, histórico de compras, saldo em aberto e pedidos |
 | Estoque | Produtos com descrição, preço, custo e quantidade por tamanho. Resumo de peças, valor de estoque (custo), valor para venda e lucro esperado. Baixa automática na venda e devolução ao excluir a venda |
 | Vender | Itens do cadastro ou avulsos. Pagamento por Pix, dinheiro, cartão ou fiado (entrada, parcelas mensais e 1º vencimento) |
