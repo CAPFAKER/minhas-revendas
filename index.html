@@ -107,7 +107,7 @@ function painel(){const an=anivs(),cob=abertas().filter(x=>dias(x.p.venc)<=3),en
  if(seg.not==='cobra')return h+(cob.length?cob.map(cobCard).join(''):vazio('Nada vencendo. Tudo em dia 🙌'));
  if(seg.not==='entrega')return h+(ent.length?ent.map(p=>card(`<b>${esc(nome(p.cli))}</b><br><small>${p.qtd}x ${esc(titulo(p))}</small><div class="acts">${waBtn(cli(p.cli),`Oi ${first(cli(p.cli))}! Seu pedido chegou: ${p.qtd}x ${titulo(p)}. Quando posso te entregar? 💛`,'Avisar que chegou')}</div>`)).join(''):vazio('Nenhuma entrega esperando.'));
  h+=hj.length?hj.map(x=>card(`<div class="row"><div><b>🎂 Hoje é aniversário de ${esc(x.c.nome)}</b></div>${foi(x.c)?'<span class="tag ok">Aberta no WhatsApp</span>':''}</div>${msgBox(x.c)}`)).join(''):vazio('Ninguém faz aniversário hoje.');
- if(prox.length)h+='<h2>Próximos 14 dias</h2>'+prox.map(x=>card(`<div class="row"><div><b>${esc(x.c.nome)}</b><br><small>${x.n===1?'Amanhã':'Em '+x.n+' dias'} (${x.c.nasc.split('-').reverse().join('/')})</small></div>${waBtn(x.c,msgNiver(x.c),'Agendar')}</div>`)).join('')+'<p class="mu">Para agendar: no WhatsApp, segure o botão de enviar e escolha o dia.</p>';
+ if(prox.length)h+='<h2>Próximos 14 dias</h2>'+prox.map(x=>card(`<div class="row"><div><b>${esc(x.c.nome)}</b><br><small>${x.n===1?'Amanhã':'Em '+x.n+' dias'} (${x.c.nasc.split('-').reverse().join('/')})</small></div><button class="sm" data-a="editMsg" data-id="${x.c.id}">Editar</button>${waBtn(x.c,msgNiver(x.c),'Agendar')}</div>`)).join('')+'<p class="mu">Para agendar: no WhatsApp, segure o botão de enviar e escolha o dia.</p>';
  return h}
 let avisou=false;
 function avisoNiver(){if(avisou||$('#sheet').classList.contains('on'))return;const x=anivs().find(x=>x.n===0&&!foi(x.c)&&x.c.visto!==hoje());if(!x)return;avisou=true;
@@ -186,6 +186,7 @@ venda(d){const its=itens.filter(i=>i.nome.trim()&&i.qtd>0);const tot=its.reduce(
 receber(d){const v=S.vendas.find(x=>x.id===cur.id),p=v.parc.find(x=>x.n===cur.n),val=Math.min(cents(d.valor),p.valor-pago(p));if(val<=0){toast('Informe o valor recebido');return false}p.pg.push({d:d.data||hoje(),v:val});close();toast('Pagamento registrado')}
 };
 const acts={
+editMsg:d=>{const c=cli(d.id);open(head('Editar')+`<p style="margin-top:12px"><b>${esc(c.nome)}</b></p>${msgBox(c).replace('>Enviar mensagem<','>Abrir no WhatsApp para agendar<')}<button class="full" data-a="cliForm" data-id="${c.id}">Editar dados da cliente</button>`)},
 depoisCob:()=>{S.cfg.cobVisto=hoje();save();close()},
 enviou:d=>setTimeout(()=>{const c=cli(d.id);if(niver(c)===0){c.parab=ano();save()}close();render()},500),
 depois:d=>{cli(d.id).visto=hoje();save();close()},
