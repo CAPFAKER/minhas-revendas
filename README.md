@@ -10,7 +10,7 @@ Aplicativo de celular para quem revende (brincos, peças íntimas e outros produ
 |---|---|
 | Início | Vendido e recebido no mês, total a receber e atrasado, pedidos para buscar, aniversários dos próximos 7 dias e parcelas vencidas ou vencendo em até 3 dias |
 | Clientes | Nome, WhatsApp, aniversário, tamanhos, gostos, histórico de compras, saldo em aberto e pedidos |
-| Produtos | Tamanho e descrição (opcionais), preço de venda, custo e quantidade em mãos (opcional), com baixa automática na venda |
+| Estoque | Produtos com descrição, preço, custo e quantidade por tamanho. Resumo de peças, valor de estoque (custo), valor para venda e lucro esperado. Baixa automática na venda e devolução ao excluir a venda |
 | Vender | Itens do cadastro ou avulsos. Pagamento por Pix, dinheiro, cartão ou fiado (entrada, parcelas mensais e 1º vencimento) |
 | Cobrar | Parcelas em aberto, atrasadas e pagas, com recebimento total ou parcial |
 | Pedidos | Anota quem pediu o quê. Itens iguais aparecem somados. Etapas: para buscar, para entregar, entregue |
@@ -19,7 +19,7 @@ Aplicativo de celular para quem revende (brincos, peças íntimas e outros produ
 
 ## Como usar
 
-1. Cadastre os produtos com preço de venda e custo.
+1. Em **Estoque**, cadastre os produtos com preço de venda, custo e quantidade de cada tamanho (sem tamanho, preencha só a quantidade).
 2. Cadastre as clientes com WhatsApp (com DDD) e aniversário.
 3. Lance cada venda no botão **+**.
 4. Anote os pedidos na aba **Pedidos**. Antes do acerto, envie a lista pelo WhatsApp.
