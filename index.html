@@ -31,7 +31,7 @@ nav .plus i{background:var(--ac);color:#fff;border-radius:14px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tag{font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;background:var(--ac2);color:var(--ac);white-space:nowrap}.tag.bad{background:var(--badbg);color:var(--bad)}.tag.ok{background:var(--okbg);color:var(--ok)}
 .seg{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}.seg button{flex:1;white-space:nowrap;padding:8px 5px;font-size:12px}.seg .on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.empty{color:var(--mu);text-align:center;padding:22px}
+.seg.not{display:grid;grid-template-columns:1fr 1fr}.empty{color:var(--mu);text-align:center;padding:22px}
 .two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
 #sheet{position:fixed;inset:0;background:#2a1f1288;z-index:10;display:none;align-items:flex-end;justify-content:center}
 #sheet.on{display:flex}#box{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
@@ -43,7 +43,7 @@ nav .plus i{background:var(--ac);color:#fff;border-radius:14px}
 <div id="sheet"><div id="box"></div></div><div id="toast"></div>
 <script>
 const KEY='minhasRevendas.v1';
-const blank=()=>({v:1,upd:0,cfg:{loja:'Minhas Revendas',pix:'',msgNiver:'Oi {nome}! 🎉 Feliz aniversário! Que seu novo ano seja lindo. Passa aqui que separei um mimo pra você 💛',msgCobra:'Oi {nome}, tudo bem? 😊 Passando pra lembrar da parcela {parcela} de {valor}, com vencimento em {data}. {pix}Qualquer coisa me chama 💛',ultimoAcerto:''},clientes:[],produtos:[],vendas:[],pedidos:[]});
+const blank=()=>({v:1,upd:0,cfg:{loja:'Minhas Revendas',pix:'',msgNiver:'Oi {nome}! 🎉 Feliz aniversário! Que seu novo ano seja lindo. Passa aqui que separei um mimo pra você 💛',msgCobra:'Oi {nome}, tudo bem? 😊 Passando pra lembrar da parcela {parcela} de {valor}, com vencimento em {data}. {pix}Qualquer coisa me chama 💛',ultimoAcerto:''},hist:[],clientes:[],produtos:[],vendas:[],pedidos:[]});
 const migra=o=>{(o.produtos||[]).forEach(p=>{if(!p.grade){p.grade=p.est===null||p.est===undefined?(p.tam?[{tam:p.tam,qtd:0}]:[]):[{tam:p.tam||'',qtd:p.est}];delete p.est;delete p.tam}});return o};
 let S=blank(),view='inicio',seg={not:'niver',cob:'aberto',ped:'buscar'},q='',cur=null,itens=[],pedVenda=null;
 try{const r=localStorage.getItem(KEY);if(r)S=migra(Object.assign(blank(),JSON.parse(r)))}catch(e){}
@@ -66,7 +66,7 @@ const abertas=()=>parcelas().filter(x=>x.resta>0).sort((a,b)=>a.p.venc.localeCom
 const niver=c=>{if(!c.nasc)return null;const[m,d]=c.nasc.split('-').map(Number);const t=new Date(hoje()+'T12:00');let n=new Date(t.getFullYear(),m-1,d,12);if(n<t)n=new Date(t.getFullYear()+1,m-1,d,12);return Math.round((n-t)/864e5)};
 const fone=t=>{let d=String(t||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return d};
 const waUrl=(t,msg)=>'https://wa.me/'+fone(t)+'?text='+encodeURIComponent(msg);
-const waBtn=(c,msg,label)=>c&&fone(c.tel)?`<a class="b wa sm" target="_blank" rel="noopener" href="${esc(waUrl(c.tel,msg))}">${label}</a>`:'<span class="mu">Sem WhatsApp cadastrado</span>';
+const waBtn=(c,msg,label,tipo)=>c&&fone(c.tel)?`<a class="b wa sm" ${tipo?`data-h="${tipo}" data-c="${c.id}"`:''} target="_blank" rel="noopener" href="${esc(waUrl(c.tel,msg))}">${label}</a>`:'<span class="mu">Sem WhatsApp cadastrado</span>';
 const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]??m);
 const first=c=>(c?.nome||'').split(' ')[0];
 const msgNiver=c=>fill(S.cfg.msgNiver,{nome:first(c)});
@@ -82,7 +82,7 @@ function push(){if(!cloud)return;chain=chain.then(()=>cloud.set({upd:S.upd,json:
 const card=(h)=>`<div class="card">${h}</div>`;
 const vazio=t=>`<div class="card empty">${t}</div>`;
 const tagVenc=s=>{const n=dias(s);return n<0?`<span class="tag bad">Atrasada ${-n}d</span>`:n===0?'<span class="tag bad">Vence hoje</span>':`<span class="tag">Vence ${dBR(s).slice(0,5)}</span>`};
-const parcCard=x=>card(`<div class="row"><div><b>${esc(nome(x.v.cli))}</b><br><small>Parcela ${x.p.n}/${x.v.parc.length} · ${esc(x.v.itens.map(i=>i.nome).join(', '))}</small></div><div style="text-align:right"><b>${brl(x.resta)}</b><br>${tagVenc(x.p.venc)}</div></div><div class="acts">${waBtn(cli(x.v.cli),msgCobra(x),'Cobrar no WhatsApp')}<button class="sm" data-a="receber" data-id="${x.v.id}" data-n="${x.p.n}">Receber</button></div>`);
+const parcCard=x=>card(`<div class="row"><div><b>${esc(nome(x.v.cli))}</b><br><small>Parcela ${x.p.n}/${x.v.parc.length} · ${esc(x.v.itens.map(i=>i.nome).join(', '))}</small></div><div style="text-align:right"><b>${brl(x.resta)}</b><br>${tagVenc(x.p.venc)}</div></div><div class="acts">${waBtn(cli(x.v.cli),msgCobra(x),'Cobrar no WhatsApp','cobra')}<button class="sm" data-a="receber" data-id="${x.v.id}" data-n="${x.p.n}">Receber</button></div>`);
 const nomeProd=(p,tam)=>[p.nome,p.desc,tam&&'tam. '+tam].filter(Boolean).join(', ');
 const unid=p=>p.grade.reduce((a,g)=>a+Math.max(0,g.qtd),0);
 const linha=i=>{const p=S.produtos.find(x=>x.id===i.pid);if(!p)return null;return p.grade.find(g=>g.tam===(i.tam||''))||(i.tam===undefined&&p.grade.length===1?p.grade[0]:null)};
@@ -99,20 +99,24 @@ const btnCal='<button class="full" style="margin:0 0 12px" data-a="calendario">�
 const ano=()=>new Date().getFullYear();
 const anivs=()=>S.clientes.map(c=>({c,n:niver(c)})).filter(x=>x.n!==null&&x.n<=14).sort((a,b)=>a.n-b.n);
 const foi=c=>c.parab===ano();
-const zap=(c,txt)=>fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" data-a="enviou" data-id="${c.id}" href="${esc(waUrl(c.tel,txt))}">Enviar mensagem</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${c.id}">Cadastrar número</button>`;
+const zap=(c,txt)=>fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" data-a="enviou" data-id="${c.id}" data-h="parab" data-c="${c.id}" href="${esc(waUrl(c.tel,txt))}">Enviar mensagem</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${c.id}">Cadastrar número</button>`;
 const msgBox=c=>`<label>Mensagem (pode editar)</label><textarea rows="4" data-msg="${c.id}">${esc(msgNiver(c))}</textarea>${zap(c,msgNiver(c))}`;
+const TIPOS={agenda:'🗓️ Aberto para agendar',parab:'🎂 Parabéns',cobra:'💰 Cobrança'};
+const agendado=id=>S.hist.find(h=>h.tipo==='agenda'&&h.cli===id&&-dias(h.d)<=15);
+const historico=()=>S.hist.length?S.hist.slice(0,50).map(h=>card(`<div class="row"><div><b>${esc(nome(h.cli))}</b><br><small>${TIPOS[h.tipo]} · ${dBR(h.d)} às ${h.h}</small></div><button class="sm dg" data-a="delHist" data-id="${h.id}">Apagar</button></div><p class="mu" style="margin-top:8px">${esc(h.txt)}</p>`)).join('')+'<p class="mu">O histórico registra quando o WhatsApp foi aberto pelo app. Se não chegou a enviar ou agendar, apague o registro.</p>':vazio('Nada por aqui ainda.');
 function painel(){const an=anivs(),cob=abertas().filter(x=>dias(x.p.venc)<=3),ent=S.pedidos.filter(p=>p.st==='separado');
  const hj=an.filter(x=>x.n===0),prox=an.filter(x=>x.n>0),nA=hj.filter(x=>!foi(x.c)).length;
- let h='<h2 style="margin-top:0">🔔 Notificações</h2>'+segm('not',[['niver',`🎂 Aniversários (${nA})`],['cobra',`💰 Cobranças (${cob.length})`],['entrega',`🛍️ Entregas (${ent.length})`]]);
+ let h='<h2 style="margin-top:0">🔔 Notificações</h2>'+segm('not',[['niver',`🎂 Aniversários (${nA})`],['cobra',`💰 Cobranças (${cob.length})`],['entrega',`🛍️ Entregas (${ent.length})`],['hist','📋 Histórico']]);
+ if(seg.not==='hist')return h+historico();
  if(seg.not==='cobra')return h+(cob.length?cob.map(cobCard).join(''):vazio('Nada vencendo. Tudo em dia 🙌'));
  if(seg.not==='entrega')return h+(ent.length?ent.map(p=>card(`<b>${esc(nome(p.cli))}</b><br><small>${p.qtd}x ${esc(titulo(p))}</small><div class="acts">${waBtn(cli(p.cli),`Oi ${first(cli(p.cli))}! Seu pedido chegou: ${p.qtd}x ${titulo(p)}. Quando posso te entregar? 💛`,'Avisar que chegou')}</div>`)).join(''):vazio('Nenhuma entrega esperando.'));
  h+=hj.length?hj.map(x=>card(`<div class="row"><div><b>🎂 Hoje é aniversário de ${esc(x.c.nome)}</b></div>${foi(x.c)?'<span class="tag ok">Aberta no WhatsApp</span>':''}</div>${msgBox(x.c)}`)).join(''):vazio('Ninguém faz aniversário hoje.');
- if(prox.length)h+='<h2>Próximos 14 dias</h2>'+prox.map(x=>card(`<div class="row"><div><b>${esc(x.c.nome)}</b><br><small>${x.n===1?'Amanhã':'Em '+x.n+' dias'} (${x.c.nasc.split('-').reverse().join('/')})</small></div><button class="sm" data-a="editMsg" data-id="${x.c.id}">Editar</button>${waBtn(x.c,msgNiver(x.c),'Agendar')}</div>`)).join('')+'<p class="mu">Para agendar: no WhatsApp, segure o botão de enviar e escolha o dia.</p>';
+ if(prox.length)h+='<h2>Próximos 14 dias</h2>'+prox.map(x=>card(`<div class="row"><div><b>${esc(x.c.nome)}</b><br><small>${x.n===1?'Amanhã':'Em '+x.n+' dias'} (${x.c.nasc.split('-').reverse().join('/')})</small>${agendado(x.c.id)?'<br><span class="tag ok">Agendamento aberto em '+dBR(agendado(x.c.id).d).slice(0,5)+'</span>':''}</div><button class="sm" data-a="editMsg" data-id="${x.c.id}">Editar</button>${waBtn(x.c,msgNiver(x.c),'Agendar','agenda')}</div>`)).join('')+'<p class="mu">Para agendar: no WhatsApp, segure o botão de enviar e escolha o dia.</p>';
  return h}
 let avisou=false;
 function avisoNiver(){if(avisou||$('#sheet').classList.contains('on'))return;const x=anivs().find(x=>x.n===0&&!foi(x.c)&&x.c.visto!==hoje());if(!x)return;avisou=true;
  open(head('🎂 Aniversário hoje')+`<p style="margin-top:12px">Hoje é aniversário de <b>${esc(x.c.nome)}</b>. Deseja enviar uma mensagem?</p>${msgBox(x.c)}<button class="full" data-a="depois" data-id="${x.c.id}">Agora não</button>`)}
-const cobBox=x=>{const c=cli(x.v.cli),txt=msgCobra(x);return `<label>Mensagem (pode editar)</label><textarea rows="5" data-cob="${x.v.cli}">${esc(txt)}</textarea>`+(c&&fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" href="${esc(waUrl(c.tel,txt))}">Enviar cobrança</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${x.v.cli}">Cadastrar número</button>`)};
+const cobBox=x=>{const c=cli(x.v.cli),txt=msgCobra(x);return `<label>Mensagem (pode editar)</label><textarea rows="5" data-cob="${x.v.cli}">${esc(txt)}</textarea>`+(c&&fone(c.tel)?`<a class="b wa full" target="_blank" rel="noopener" data-h="cobra" data-c="${c.id}" href="${esc(waUrl(c.tel,txt))}">Enviar cobrança</a>`:`<p class="mu">Sem WhatsApp cadastrado.</p><button class="sm" data-a="cliForm" data-id="${x.v.cli}">Cadastrar número</button>`)};
 const cobCard=x=>card(`<div class="row"><div><b>${esc(nome(x.v.cli))}</b><br><small>Parcela ${x.p.n}/${x.v.parc.length} · ${esc(x.v.itens.map(i=>i.nome).join(', '))}</small></div><div style="text-align:right"><b>${brl(x.resta)}</b><br>${tagVenc(x.p.venc)}</div></div>${cobBox(x)}<button class="full" data-a="receber" data-id="${x.v.id}" data-n="${x.p.n}">Já pagou? Receber</button>`);
 function avisoCobra(){if(avisou||$('#sheet').classList.contains('on')||S.cfg.cobVisto===hoje())return;const x=abertas().find(x=>x.p.venc===hoje());if(!x)return;avisou=true;
  open(head('💰 Vence hoje')+`<p style="margin-top:12px">A parcela de <b>${esc(nome(x.v.cli))}</b> (${brl(x.resta)}) vence hoje. Deseja enviar a cobrança?</p>${cobBox(x)}<button class="full" data-a="depoisCob">Agora não</button>`)}
@@ -142,7 +146,7 @@ vendas(){const l=[...S.vendas].sort((a,b)=>b.data.localeCompare(a.data));return 
 produtos(){return `<h2 style="margin-top:0">Estoque</h2>`+resumoEst()+`<button class="pri full" style="margin:0 0 10px" data-a="prodForm">+ Novo produto</button>`+(S.produtos.length?S.produtos.map(prodCard).join(''):vazio('Cadastre o que você revende: brincos, blusas, perfumes...'))},
 ajustes(){const c=S.cfg;return `<h2 style="margin-top:0">Ajustes</h2><form data-f="cfg"><label>Nome da sua loja</label><input name="loja" value="${esc(c.loja)}"><label>Chave Pix (vai na cobrança)</label><input name="pix" value="${esc(c.pix)}"><label>Mensagem de aniversário</label><textarea name="msgNiver" rows="4">${esc(c.msgNiver)}</textarea><label>Mensagem de cobrança</label><textarea name="msgCobra" rows="5">${esc(c.msgCobra)}</textarea><p class="mu">Use {nome}, {valor}, {data}, {parcela} e {pix}.</p><button class="pri full">Salvar ajustes</button></form><h2>Lembretes</h2>${card(`<label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--tx);font-size:15px"><input type="checkbox" id="lemb" style="width:22px;height:22px;flex:none;accent-color:var(--ac)" ${c.lembretes?'checked':''}>Quero lembretes no calendário</label><p class="mu">Opcional. Ligado, o botão de lembretes aparece na aba Cobrar.</p>`)}<h2>Backup</h2>${card('<p class="mu">Guarde uma cópia de vez em quando. Com ela você recupera tudo ou passa para outro celular.</p><div class="acts"><button data-a="exportar">Salvar backup</button><button data-a="copiar">Copiar backup</button></div><label>Restaurar de um arquivo</label><input type="file" id="arq" accept=".json,application/json">')}<button class="full dg" data-a="apagar">Apagar todos os dados</button>`}
 };
-const segm=(k,o)=>`<div class="seg">${o.map(([v,l])=>`<button class="sm ${seg[k]===v?'on':''}" data-a="seg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const segm=(k,o)=>`<div class="seg ${k}">${o.map(([v,l])=>`<button class="sm ${seg[k]===v?'on':''}" data-a="seg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const titulo=p=>[p.item,p.cor&&'cor '+p.cor,p.tam&&'tam. '+p.tam].filter(Boolean).join(', ');
 function grupos(){const m={};S.pedidos.filter(p=>p.st==='pedido').forEach(p=>{const k=[p.item,p.cor,p.tam].map(s=>(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')).join('|');m[k]??={titulo:titulo(p),qtd:0,ped:[]};m[k].qtd+=p.qtd;m[k].ped.push(p)});return Object.values(m).sort((a,b)=>a.titulo.localeCompare(b.titulo))}
 const listaTexto=()=>'*Lista para o acerto*\n\n'+grupos().map(g=>`▫️ ${g.qtd}x ${g.titulo}\n   (${g.ped.map(p=>nome(p.cli)+': '+p.qtd).join(', ')})`).join('\n');
@@ -186,7 +190,8 @@ venda(d){const its=itens.filter(i=>i.nome.trim()&&i.qtd>0);const tot=its.reduce(
 receber(d){const v=S.vendas.find(x=>x.id===cur.id),p=v.parc.find(x=>x.n===cur.n),val=Math.min(cents(d.valor),p.valor-pago(p));if(val<=0){toast('Informe o valor recebido');return false}p.pg.push({d:d.data||hoje(),v:val});close();toast('Pagamento registrado')}
 };
 const acts={
-editMsg:d=>{const c=cli(d.id);open(head('Editar')+`<p style="margin-top:12px"><b>${esc(c.nome)}</b></p>${msgBox(c).replace('>Enviar mensagem<','>Abrir no WhatsApp para agendar<')}<button class="full" data-a="cliForm" data-id="${c.id}">Editar dados da cliente</button>`)},
+delHist:d=>ask('Apagar este registro do histórico? A mensagem no WhatsApp não muda.',()=>S.hist=S.hist.filter(h=>h.id!==d.id)),
+editMsg:d=>{const c=cli(d.id);open(head('Editar')+`<p style="margin-top:12px"><b>${esc(c.nome)}</b></p>${msgBox(c).replace('>Enviar mensagem<','>Abrir no WhatsApp para agendar<').replace('data-h="parab"','data-h="agenda"')}<button class="full" data-a="cliForm" data-id="${c.id}">Editar dados da cliente</button>`)},
 depoisCob:()=>{S.cfg.cobVisto=hoje();save();close()},
 enviou:d=>setTimeout(()=>{const c=cli(d.id);if(niver(c)===0){c.parab=ano();save()}close();render()},500),
 depois:d=>{cli(d.id).visto=hoje();save();close()},
@@ -211,6 +216,7 @@ copiar:()=>navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Back
 exemplo:()=>{const t=new Date(),d=n=>{const x=new Date(t);x.setDate(x.getDate()+n);return iso(x)};S.clientes=[{id:'c1',nome:'Ana (exemplo)',tel:'31999990000',nasc:d(0).slice(5),tam:'M',obs:'Gosta de dourado'},{id:'c2',nome:'Bia (exemplo)',tel:'31999990001',nasc:d(5).slice(5),tam:'G',obs:''}];S.produtos=[{id:'p1',nome:'Brinco argola',preco:3500,custo:2000,est:5},{id:'p2',nome:'Blusa azul',preco:5990,custo:3000,grade:[{tam:'P',qtd:2},{tam:'M',qtd:4},{tam:'G',qtd:1}]}];S.vendas=[{id:'v1',cli:'c2',data:d(-35),total:8990,forma:'fiado',itens:[{nome:'Conjunto íntimo',qtd:1,preco:8990,custo:5500}],parc:[{n:1,valor:4495,venc:d(-5),pg:[]},{n:2,valor:4495,venc:d(25),pg:[]}]}];S.pedidos=[{id:'o1',cli:'c1',item:'Brinco',cor:'preto',tam:'',qtd:1,obs:'',st:'pedido',data:d(0)},{id:'o2',cli:'c2',item:'Calcinha',cor:'preta',tam:'G',qtd:2,obs:'',st:'pedido',data:d(0)}];migra(S);save();render();avisos();toast('Exemplo carregado. Apague em Ajustes.')}
 };
 document.addEventListener('click',e=>{if(e.target.id==='sheet')return;const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b.dataset,b)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-h]');if(!a)return;const n=new Date();S.hist.unshift({id:uid(),cli:a.dataset.c,tipo:a.dataset.h,d:hoje(),h:n.toTimeString().slice(0,5),txt:new URL(a.href).searchParams.get('text')||''});S.hist=S.hist.slice(0,200);save();setTimeout(render,600)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(forms[f.dataset.f](Object.fromEntries(new FormData(f)),f.dataset.id)===false)return;save();render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cob){const a=t.parentElement.querySelector('a.wa');if(a)a.href=waUrl(cli(t.dataset.cob).tel,t.value)}else if(t.dataset.msg){const a=t.parentElement.querySelector('a.wa');if(a)a.href=waUrl(cli(t.dataset.msg).tel,t.value)}else if(t.id==='busca'){q=t.value;$('#lista').innerHTML=listaCli()}else if(t.dataset.k&&t.dataset.i){const i=itens[t.dataset.i],k=t.dataset.k;i[k]=k==='preco'?cents(t.value):k==='qtd'?Math.max(0,parseInt(t.value)||0):t.value;upd()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lemb'){S.cfg.lembretes=t.checked;save();toast(t.checked?'Lembretes ligados':'Lembretes desligados')}else if(t.id==='forma')$('#fiado').hidden=t.value!=='fiado';else if(t.id==='addp'&&t.value){const k=t.value.indexOf('|'),tam=t.value.slice(k+1),p=S.produtos.find(x=>x.id===t.value.slice(0,k));itens.push({pid:p.id,tam,nome:nomeProd(p,tam),qtd:1,preco:p.preco,custo:p.custo});t.value='';drawItens();upd()}else if(t.id==='arq'&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!Array.isArray(o.clientes)||!Array.isArray(o.vendas))throw 0;ask('Substituir tudo pelo conteúdo do backup?',()=>{S=migra(Object.assign(blank(),o))})}).catch(()=>toast('Arquivo de backup inválido'))}});
