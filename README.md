@@ -10,7 +10,7 @@ Aplicativo de celular para quem revende (brincos, peças íntimas e outros produ
 |---|---|
 | Início | Vendido e recebido no mês, total a receber e atrasado, pedidos para buscar, aniversários dos próximos 7 dias e parcelas vencidas ou vencendo em até 3 dias |
 | Clientes | Nome, WhatsApp, aniversário, tamanhos, gostos, histórico de compras, saldo em aberto e pedidos |
-| Produtos | Preço de venda, custo e quantidade em mãos (opcional), com baixa automática na venda |
+| Produtos | Tamanho e descrição (opcionais), preço de venda, custo e quantidade em mãos (opcional), com baixa automática na venda |
 | Vender | Itens do cadastro ou avulsos. Pagamento por Pix, dinheiro, cartão ou fiado (entrada, parcelas mensais e 1º vencimento) |
 | Cobrar | Parcelas em aberto, atrasadas e pagas, com recebimento total ou parcial |
 | Pedidos | Anota quem pediu o quê. Itens iguais aparecem somados. Etapas: para buscar, para entregar, entregue |
@@ -43,6 +43,15 @@ Os textos de aniversário e cobrança são editáveis em **Ajustes** e aceitam:
 | `{pix}` | Frase com a chave Pix, se cadastrada | Cobrança |
 
 Quando há entrada, ela conta como a primeira parcela.
+
+## Lembretes no celular
+
+O app não envia notificação estando fechado: isso exigiria um servidor de push. Os lembretes são opcionais e começam desligados. Para usar, ligue **Ajustes > Quero lembretes no calendário**. Depois, em **Cobrar > Lembretes no calendário**, o app gera um arquivo `.ics` com as parcelas em aberto e os aniversários, com alerta às 9h. Ao adicionar ao calendário do celular, o aviso vem do próprio calendário.
+
+- Desligar a opção só esconde o botão: eventos já adicionados continuam no calendário.
+- Gere de novo depois de lançar vendas novas.
+- Parcela paga não sai sozinha do calendário: apague o evento por lá.
+- Importar de novo pode duplicar eventos. Usar um calendário separado facilita limpar.
 
 ## Onde ficam os dados
 
@@ -80,6 +89,7 @@ Em navegador no tamanho de celular: venda fiado com entrada e 3 parcelas, recebi
 
 ## Limitações e próximos passos
 
+- Notificação push no celular (exige servidor).
 - Envio automático de mensagens (exige servidor e integração com WhatsApp).
 - Login e sincronização entre aparelhos.
 - Devolução de peças consignadas no acerto.
